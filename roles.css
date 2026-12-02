@@ -1041,8 +1041,9 @@ body.client-quote-mode{background:radial-gradient(ellipse at 0 0,#edf4ee 0,trans
   color: #344862;
   padding: 6px 9px;
   font: inherit;
-  font-size: 8px;
+  font-size: 7px !important;
 }
+.inventory-filter-bar input::placeholder { font-size: 7px !important; }
 .inventory-filter-bar output { color: #8390a3; font-size: 8px; white-space: nowrap; }
 .inventory-stock-table tr[hidden],
 .inventory-movement-table tr[hidden] { display: none !important; }
