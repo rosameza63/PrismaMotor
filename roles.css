@@ -1018,3 +1018,43 @@ body.client-quote-mode{background:radial-gradient(ellipse at 0 0,#edf4ee 0,trans
 .order-delete-card { border-color: #f0d4d0; background: #fffafa; }
 .order-delete-card p { color: #805c58; font-size: 10px; line-height: 1.5; }
 @media(max-width:600px) { .owner-live-order-actions { align-self: flex-end; flex-wrap: wrap; } }
+.inventory-filter-bar {
+  display: grid;
+  grid-template-columns: minmax(190px, 1.6fr) repeat(2, minmax(140px, 1fr)) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin: 2px 0 9px;
+}
+.inventory-filter-bar[data-inventory-filter="movements"] { grid-template-columns: minmax(220px, 1.8fr) minmax(170px, 1fr) auto; }
+.inventory-filter-bar label { min-width: 0; }
+.inventory-filter-bar input,
+.inventory-filter-bar select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  border: 1px solid #dce3ed;
+  border-radius: 8px;
+  background: #fff;
+  color: #344862;
+  padding: 6px 9px;
+  font: inherit;
+  font-size: 10px;
+}
+.inventory-filter-bar output { color: #8390a3; font-size: 9px; white-space: nowrap; }
+.inventory-stock-table tr[hidden],
+.inventory-movement-table tr[hidden] { display: none !important; }
+@media(max-width:760px) {
+  .inventory-filter-bar,
+  .inventory-filter-bar[data-inventory-filter="movements"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inventory-filter-search { grid-column: 1 / -1; }
+  .inventory-filter-bar output { justify-self: end; align-self: center; }
+}
+@media(max-width:380px) {
+  .inventory-filter-bar,
+  .inventory-filter-bar[data-inventory-filter="movements"] { grid-template-columns: minmax(0, 1fr); }
+  .inventory-filter-search { grid-column: auto; }
+  .inventory-filter-bar output { justify-self: start; }
+}

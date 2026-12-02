@@ -55,6 +55,7 @@
     inventoryMovementError: '',
     inventoryMovementLoading: false,
     inventoryOrders: [],
+    inventoryTableFilters: { stockSearch: '', stockCategory: 'all', stockStatus: 'all', movementSearch: '', movementType: 'all' },
     quoteItems: [
       { id: 'brakes', title: 'Pastillas de freno', detail: 'Urgente · Repuesto y mano de obra', amount: 180000, tone: 'red', selected: true },
       { id: 'filter', title: 'Filtro de aire', detail: 'Preventivo · Repuesto', amount: 60000, tone: 'amber', selected: true },
@@ -1424,6 +1425,31 @@
   }
 
   const inventoryCategoryLabels = { parts: 'Repuesto', paint_materials: 'Pintura e insumo' };
+  function inventoryFilterBar(scope) {
+    const filters = state.inventoryTableFilters;
+    if (scope === 'stock') return `<div class="inventory-filter-bar" data-inventory-filter="stock"><label class="inventory-filter-search"><span class="sr-only">Buscar producto</span><input type="search" data-inventory-filter-search placeholder="Buscar producto o código" value="${escapeHtml(filters.stockSearch)}"></label><label><span class="sr-only">Filtrar por tipo</span><select data-inventory-filter-category aria-label="Filtrar existencias por tipo"><option value="all" ${filters.stockCategory === 'all' ? 'selected' : ''}>Todos los tipos</option><option value="parts" ${filters.stockCategory === 'parts' ? 'selected' : ''}>Repuestos</option><option value="paint_materials" ${filters.stockCategory === 'paint_materials' ? 'selected' : ''}>Pintura e insumos</option></select></label><label><span class="sr-only">Filtrar por estado</span><select data-inventory-filter-status aria-label="Filtrar existencias por estado"><option value="all" ${filters.stockStatus === 'all' ? 'selected' : ''}>Todos los estados</option><option value="Disponible" ${filters.stockStatus === 'Disponible' ? 'selected' : ''}>Disponible</option><option value="Bajo mínimo" ${filters.stockStatus === 'Bajo mínimo' ? 'selected' : ''}>Bajo mínimo</option><option value="Agotado" ${filters.stockStatus === 'Agotado' ? 'selected' : ''}>Agotado</option><option value="Sin saldo inicial" ${filters.stockStatus === 'Sin saldo inicial' ? 'selected' : ''}>Sin saldo inicial</option></select></label><output data-inventory-filter-count aria-live="polite"></output></div>`;
+    return `<div class="inventory-filter-bar" data-inventory-filter="movements"><label class="inventory-filter-search"><span class="sr-only">Buscar movimientos</span><input type="search" data-inventory-filter-search placeholder="Buscar producto, orden, concepto o nota" value="${escapeHtml(filters.movementSearch)}"></label><label><span class="sr-only">Filtrar por movimiento</span><select data-inventory-filter-type aria-label="Filtrar movimientos por tipo"><option value="all" ${filters.movementType === 'all' ? 'selected' : ''}>Todos los movimientos</option><option value="purchase" ${filters.movementType === 'purchase' ? 'selected' : ''}>Compras / entradas</option><option value="consumption" ${filters.movementType === 'consumption' ? 'selected' : ''}>Consumos</option><option value="adjustment" ${filters.movementType === 'adjustment' ? 'selected' : ''}>Ajustes</option></select></label><output data-inventory-filter-count aria-live="polite"></output></div>`;
+  }
+  function applyInventoryTableFilters() {
+    const normalize = value => String(value || '').toLocaleLowerCase('es-CO').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    document.querySelectorAll('[data-inventory-filter]').forEach(bar => {
+      const scope = bar.dataset.inventoryFilter;
+      const search = normalize(bar.querySelector('[data-inventory-filter-search]')?.value);
+      const table = document.querySelector(scope === 'stock' ? '.inventory-stock-table' : '.inventory-movement-table');
+      if (!table) return;
+      const rows = [...table.tBodies[0].rows];
+      let visible = 0;
+      rows.forEach(row => {
+        const matchesSearch = normalize(row.textContent).includes(search);
+        const matchesCategory = scope !== 'stock' || bar.querySelector('[data-inventory-filter-category]').value === 'all' || row.dataset.category === bar.querySelector('[data-inventory-filter-category]').value;
+        const matchesStatus = scope !== 'stock' || bar.querySelector('[data-inventory-filter-status]').value === 'all' || row.dataset.stockStatus === bar.querySelector('[data-inventory-filter-status]').value;
+        const matchesType = scope !== 'movements' || bar.querySelector('[data-inventory-filter-type]').value === 'all' || row.dataset.movementType === bar.querySelector('[data-inventory-filter-type]').value;
+        row.hidden = !(matchesSearch && matchesCategory && matchesStatus && matchesType);
+        if (!row.hidden) visible++;
+      });
+      bar.querySelector('[data-inventory-filter-count]').textContent = `Mostrando ${visible} de ${rows.length}`;
+    });
+  }
   const inventoryUnits = { unidad: 'Unidad', juego: 'Juego', litro: 'Litro', galon: 'Galón', mililitro: 'Mililitro', kilogramo: 'Kilogramo', gramo: 'Gramo', metro: 'Metro', servicio: 'Servicio' };
   function inventoryProductFields(product = {}) {
     const suffix = escapeHtml(product.id || 'new');
@@ -1449,7 +1475,7 @@
       const date = movement.created_at ? new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(movement.created_at)) : '';
       const quantity = Number(movement.quantity_change);
       const formattedQuantity = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(Math.abs(quantity));
-      return `<tr><td data-label="Fecha">${escapeHtml(date || '—')}</td><td data-label="Producto"><strong>${escapeHtml(product.name || 'Producto')}</strong><small>${escapeHtml(inventoryUnits[product.unit] || product.unit || '')}</small></td><td data-label="Movimiento">${escapeHtml(movementLabels[movement.movement_type] || movement.movement_type)}</td><td data-label="Orden / concepto">${order.order_number ? `PM-${escapeHtml(order.order_number)}` : '—'}${estimateItem.description ? `<small>${escapeHtml(estimateItem.description)}</small>` : ''}</td><td data-label="Cantidad" class="inventory-movement-quantity ${quantity < 0 ? 'is-out' : 'is-in'}">${quantity > 0 ? '+' : '−'}${formattedQuantity}</td><td data-label="Costo unitario">${formatMoney(movement.unit_cost)}</td><td data-label="Costo total"><strong>${formatMoney(movement.total_cost)}</strong></td><td data-label="Nota">${escapeHtml(movement.note || '—')}</td></tr>`;
+      return `<tr data-movement-type="${escapeHtml(movement.movement_type)}"><td data-label="Fecha">${escapeHtml(date || '—')}</td><td data-label="Producto"><strong>${escapeHtml(product.name || 'Producto')}</strong><small>${escapeHtml(inventoryUnits[product.unit] || product.unit || '')}</small></td><td data-label="Movimiento">${escapeHtml(movementLabels[movement.movement_type] || movement.movement_type)}</td><td data-label="Orden / concepto">${order.order_number ? `PM-${escapeHtml(order.order_number)}` : '—'}${estimateItem.description ? `<small>${escapeHtml(estimateItem.description)}</small>` : ''}</td><td data-label="Cantidad" class="inventory-movement-quantity ${quantity < 0 ? 'is-out' : 'is-in'}">${quantity > 0 ? '+' : '−'}${formattedQuantity}</td><td data-label="Costo unitario">${formatMoney(movement.unit_cost)}</td><td data-label="Costo total"><strong>${formatMoney(movement.total_cost)}</strong></td><td data-label="Nota">${escapeHtml(movement.note || '—')}</td></tr>`;
     }).join('');
     const estimateById = new Map(state.ownerData.estimates.map(estimate => [estimate.id, estimate]));
     const itemOptions = state.ownerData.estimateItems.filter(item => item.decision === 'approved').map(item => {
@@ -1459,7 +1485,7 @@
     const movementTable = state.inventoryMovementLoading
       ? '<div class="empty-state">Cargando movimientos…</div>'
       : movements
-        ? `<div class="inventory-movement-table-wrap"><table class="inventory-movement-table"><thead><tr><th scope="col">Fecha</th><th scope="col">Producto</th><th scope="col">Movimiento</th><th scope="col">Orden / concepto</th><th scope="col">Cantidad</th><th scope="col">Costo unitario</th><th scope="col">Costo total</th><th scope="col">Nota</th></tr></thead><tbody>${movements}</tbody></table></div>`
+        ? `${inventoryFilterBar('movements')}<div class="inventory-movement-table-wrap"><table class="inventory-movement-table"><thead><tr><th scope="col">Fecha</th><th scope="col">Producto</th><th scope="col">Movimiento</th><th scope="col">Orden / concepto</th><th scope="col">Cantidad</th><th scope="col">Costo unitario</th><th scope="col">Costo total</th><th scope="col">Nota</th></tr></thead><tbody>${movements}</tbody></table></div>`
         : '<div class="empty-state">Aún no hay movimientos registrados.</div>';
     return `<section class="panel inventory-movements-panel"><header class="panel-heading"><div><p class="eyebrow">TRAZABILIDAD</p><h2>Movimientos de inventario</h2></div><button class="button button-quiet" type="button" data-inventory-movements-reload>Actualizar</button></header><p class="team-management-intro">Las compras aumentan existencias; los consumos se asocian a una orden y, si es posible, al concepto aprobado que utiliza el producto. Esa relación mejora el cálculo del margen por servicio. Usa un ajuste positivo para registrar el saldo inicial.</p>${state.inventoryMovementError ? `<p class="team-feedback" role="alert">${escapeHtml(state.inventoryMovementError)}</p>` : ''}<form class="inventory-movement-form" data-inventory-movement-form><div class="inventory-entry-table-wrap"><table class="inventory-entry-table inventory-entry-table-wide inventory-movement-entry-table"><thead><tr><th scope="col">Movimiento</th><th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col" class="inventory-movement-cost-heading">Costo unitario de compra</th><th scope="col" class="inventory-movement-order-heading" hidden>Orden de trabajo</th><th scope="col" class="inventory-movement-item-heading" hidden>Concepto aprobado</th><th scope="col">Nota</th></tr></thead><tbody><tr><td><select id="movement-type" name="movement_type" aria-label="Movimiento" data-inventory-movement-type><option value="purchase">Compra / entrada</option><option value="consumption">Consumo en una orden</option><option value="adjustment">Ajuste de existencias</option></select></td><td><select id="movement-product" name="product_id" aria-label="Producto" required><option value="">Seleccionar producto</option>${productOptions}</select></td><td><input id="movement-quantity" name="quantity" aria-label="Cantidad" type="number" step="0.01" required placeholder="Cantidad positiva"></td><td class="inventory-movement-cost"><input id="movement-unit-cost" name="unit_cost" aria-label="Costo unitario de compra" type="number" min="0" step="1" value="0" required></td><td class="inventory-movement-order" hidden><select id="movement-work-order" name="work_order_id" aria-label="Orden de trabajo" data-inventory-work-order><option value="">Seleccionar orden</option>${orderOptions}</select></td><td class="inventory-movement-item" hidden><select id="movement-estimate-item" name="estimate_item_id" aria-label="Concepto aprobado" data-inventory-estimate-item><option value="">Sin asignar a un concepto</option>${itemOptions}</select></td><td><input id="movement-note" name="note" aria-label="Nota" maxlength="300" placeholder="Proveedor, motivo o detalle opcional"></td></tr></tbody></table></div><button class="button button-primary" type="submit">Registrar movimiento</button><p class="team-feedback" data-inventory-movement-feedback role="status" aria-live="polite"></p></form>${movementTable}</section>`;
   }
@@ -1477,12 +1503,12 @@
       const formattedQuantity = hasStock ? new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(quantity) : '—';
       const percentLabel = marginPercent == null ? '—' : `${new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 }).format(marginPercent)}% sobre venta`;
       const productForm = `<details class="inventory-product-editor"><summary>Editar</summary><form class="inventory-product-edit-form" data-inventory-product-form data-product-id="${escapeHtml(product.id)}"><div class="inventory-product-fields">${inventoryProductFields(product)}</div><button class="button button-quiet" type="submit">Guardar cambios</button></form></details><button class="button button-quiet" type="button" data-inventory-toggle="${escapeHtml(product.id)}" data-active="${product.active ? 'true' : 'false'}">${product.active ? 'Desactivar' : 'Activar'}</button>`;
-      return `<tr><td data-label="Producto"><strong>${escapeHtml(product.name)}</strong>${product.sku ? `<small>${escapeHtml(product.sku)}</small>` : ''}</td><td data-label="Tipo">${escapeHtml(inventoryCategoryLabels[product.category] || product.category)}</td><td data-label="Existencia"><strong>${formattedQuantity}</strong> ${escapeHtml(inventoryUnits[product.unit] || product.unit)}</td><td data-label="Mínimo">${minimum == null ? 'No definido' : `${new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(minimum)} ${escapeHtml(inventoryUnits[product.unit] || product.unit)}`}</td><td data-label="Compra prom.">${averageCost == null ? '—' : formatMoney(averageCost)}</td><td data-label="Precio venta">${salePrice == null ? '—' : formatMoney(salePrice)}</td><td data-label="Margen bruto unitario"><strong class="${unitMargin != null && unitMargin < 0 ? 'stock-margin-negative' : 'stock-margin-positive'}">${unitMargin == null ? '—' : formatMoney(unitMargin)}</strong><small>${percentLabel}</small></td><td data-label="Estado"><span class="stock-state stock-state-${stockState[1]}">${stockState[0]}</span></td><td data-label="Catálogo"><span class="pill pill-${product.active ? 'green' : 'amber'}">${product.active ? 'Activo' : 'Inactivo'}</span></td><td data-label="Acciones"><div class="inventory-product-actions">${productForm}</div></td></tr>`;
+      return `<tr data-category="${escapeHtml(product.category)}" data-stock-status="${escapeHtml(stockState[0])}"><td data-label="Producto"><strong>${escapeHtml(product.name)}</strong>${product.sku ? `<small>${escapeHtml(product.sku)}</small>` : ''}</td><td data-label="Tipo">${escapeHtml(inventoryCategoryLabels[product.category] || product.category)}</td><td data-label="Existencia"><strong>${formattedQuantity}</strong> ${escapeHtml(inventoryUnits[product.unit] || product.unit)}</td><td data-label="Mínimo">${minimum == null ? 'No definido' : `${new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(minimum)} ${escapeHtml(inventoryUnits[product.unit] || product.unit)}`}</td><td data-label="Compra prom.">${averageCost == null ? '—' : formatMoney(averageCost)}</td><td data-label="Precio venta">${salePrice == null ? '—' : formatMoney(salePrice)}</td><td data-label="Margen bruto unitario"><strong class="${unitMargin != null && unitMargin < 0 ? 'stock-margin-negative' : 'stock-margin-positive'}">${unitMargin == null ? '—' : formatMoney(unitMargin)}</strong><small>${percentLabel}</small></td><td data-label="Estado"><span class="stock-state stock-state-${stockState[1]}">${stockState[0]}</span></td><td data-label="Catálogo"><span class="pill pill-${product.active ? 'green' : 'amber'}">${product.active ? 'Activo' : 'Inactivo'}</span></td><td data-label="Acciones"><div class="inventory-product-actions">${productForm}</div></td></tr>`;
     }).join('');
     const stockSummary = state.inventoryLoading
       ? '<div class="empty-state">Cargando existencias…</div>'
       : stockRows
-        ? `<div class="inventory-stock-table-wrap"><table class="inventory-stock-table"><thead><tr><th scope="col">Producto</th><th scope="col">Tipo</th><th scope="col">Existencia actual</th><th scope="col">Mínimo</th><th scope="col">Compra prom. / base</th><th scope="col">Precio venta</th><th scope="col">Margen bruto unitario</th><th scope="col">Estado</th><th scope="col">Catálogo</th><th scope="col">Acciones</th></tr></thead><tbody>${stockRows}</tbody></table></div>`
+        ? `${inventoryFilterBar('stock')}<div class="inventory-stock-table-wrap"><table class="inventory-stock-table"><thead><tr><th scope="col">Producto</th><th scope="col">Tipo</th><th scope="col">Existencia actual</th><th scope="col">Mínimo</th><th scope="col">Compra prom. / base</th><th scope="col">Precio venta</th><th scope="col">Margen bruto unitario</th><th scope="col">Estado</th><th scope="col">Catálogo</th><th scope="col">Acciones</th></tr></thead><tbody>${stockRows}</tbody></table></div>`
         : '<div class="empty-state">Agrega productos al catálogo para consultar sus existencias aquí.</div>';
     return `<div class="screen-grid"><section class="panel inventory-panel"><header class="panel-heading"><div><p class="eyebrow">CATÁLOGO · BODEGA</p><h2>Repuestos e insumos</h2></div><button class="button button-quiet" type="button" data-inventory-reload>Actualizar</button></header><p class="team-management-intro">Registra productos, costo promedio y precio al cliente. Los repuestos manuales de una cotización se crean con costo estimado y sin existencias registradas; al registrar la compra se suma el stock y se actualiza el costo promedio.</p>${state.inventoryNotice ? `<p class="team-feedback team-feedback-success" role="status">${escapeHtml(state.inventoryNotice)}</p>` : ''}${state.inventoryError ? `<p class="team-feedback" role="alert">${escapeHtml(state.inventoryError)}</p>` : ''}<section class="inventory-stock-summary"><header><div><p class="eyebrow">SALDO ACTUAL</p><h3>Existencias por producto</h3></div><span>${state.inventoryProducts.length} productos</span></header><p class="inventory-stock-note">El costo de compra es promedio ponderado si hay compras registradas; antes de ellas puede ser el costo estimado o base del catálogo. El margen bruto unitario resta ese costo al precio de venta; el porcentaje se calcula sobre el precio de venta y no incluye otros gastos del taller.</p>${stockSummary}</section><form class="inventory-create-form" data-inventory-product-form><h3>Agregar al catálogo</h3><div class="inventory-product-fields">${inventoryProductFields()}</div><button class="button button-primary" type="submit">Agregar producto</button></form></section>${renderInventoryLaborRatesSection()}${renderInventoryMovementSection()}</div>`;
   }
@@ -1940,6 +1966,7 @@
     document.querySelectorAll('[data-role]').forEach(button => button.classList.toggle('active', button.dataset.role === state.role));
     document.querySelectorAll('[data-open-intake]').forEach(button => { button.hidden = state.role !== 'reception'; });
     screen.innerHTML = ({ reception: receptionViewPremium, technician: technicianView, owner: ownerView, customer: customerView })[state.role]();
+    applyInventoryTableFilters();
     window.clearInterval(technicianTimerInterval);
     technicianTimerInterval = null;
     if (state.role === 'technician') {
@@ -2371,6 +2398,16 @@
   }
 
   document.addEventListener('change', event => {
+    const filterBar = event.target.closest('[data-inventory-filter]');
+    if (filterBar) {
+      const filters = state.inventoryTableFilters;
+      if (filterBar.dataset.inventoryFilter === 'stock') {
+        if (event.target.matches('[data-inventory-filter-category]')) filters.stockCategory = event.target.value;
+        if (event.target.matches('[data-inventory-filter-status]')) filters.stockStatus = event.target.value;
+      } else if (event.target.matches('[data-inventory-filter-type]')) filters.movementType = event.target.value;
+      applyInventoryTableFilters();
+      return;
+    }
     const movementTypeSelect = event.target.closest('[data-inventory-movement-type]');
     if (movementTypeSelect) {
       const form = movementTypeSelect.closest('.inventory-movement-form');
@@ -2451,6 +2488,13 @@
   }
 
   document.addEventListener('input', event => {
+    const filterBar = event.target.closest('[data-inventory-filter]');
+    if (filterBar && event.target.matches('[data-inventory-filter-search]')) {
+      if (filterBar.dataset.inventoryFilter === 'stock') state.inventoryTableFilters.stockSearch = event.target.value;
+      else state.inventoryTableFilters.movementSearch = event.target.value;
+      applyInventoryTableFilters();
+      return;
+    }
     if (event.target.matches('.task-assignment-row [name="task_title"]')) {
       refreshTaskPrerequisiteOptions();
       return;
@@ -2790,5 +2834,5 @@
   const publicQuoteToken = new URLSearchParams(location.search).get('quote') || new URLSearchParams(location.hash.slice(1)).get('quote');
   if (publicQuoteToken) loadClientQuotePortal(publicQuoteToken);
   else initializeAuth();
-  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=75'));
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=76'));
 })();
