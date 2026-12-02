@@ -2834,5 +2834,5 @@
   const publicQuoteToken = new URLSearchParams(location.search).get('quote') || new URLSearchParams(location.hash.slice(1)).get('quote');
   if (publicQuoteToken) loadClientQuotePortal(publicQuoteToken);
   else initializeAuth();
-  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=76'));
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=77'));
 })();
