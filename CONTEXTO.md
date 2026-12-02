@@ -1,6 +1,6 @@
 # Prisma Motor — continuidad del desarrollo
 
-Última revisión: 2026-11-26. El proyecto está publicado en el repositorio GitHub público `rosameza63/PrismaMotor`, rama `main`. La carpeta `supabase/.temp/` está excluida. La persona confirma que en Supabase de Prisma Motor están aplicadas las migraciones hasta `20261118000200_client_portal_payment_summary.sql` y que la prueba de pagos funcionó correctamente.
+Última revisión: 2026-12-01. El proyecto está publicado en el repositorio GitHub público `rosameza63/PrismaMotor`, rama `main`. La carpeta `supabase/.temp/` está excluida. La persona confirma que en Supabase de Prisma Motor están aplicadas las migraciones hasta `20261118000200_client_portal_payment_summary.sql` y que la prueba de pagos funcionó correctamente.
 
 Este archivo conserva el contexto para continuar en otro chat sin depender del historial de conversación. Antes de modificar el proyecto, leer también `README.md` y revisar el código vigente.
 
@@ -58,8 +58,8 @@ La persona confirma que `20261125000100_fix_inventory_purchase_movement_sign.sql
 
 ## Publicación en GitHub
 
-- Se creó `https://github.com/rosameza63/PrismaMotor` como repositorio público con autorización expresa de la persona. El código está publicado y sincronizado en `main`; último commit de documentación: `67c7a59`.
+- Se creó `https://github.com/rosameza63/PrismaMotor` como repositorio público con autorización expresa de la persona. El código está publicado y sincronizado en `main`; el commit de filtros de inventario es `d89b12b`.
 - GitHub Pages está activado para `main`/raíz. La app ya se comprobó en `https://rosameza63.github.io/PrismaMotor/` y muestra el inicio de sesión por HTTPS.
 - La persona aclara el 2026-11-26 que toda la información existente en la base de datos de Prisma Motor es de pruebas y no hay información operativa. Por eso, para esta ronda pública se puede usar el Supabase actual de Prisma Motor; no hace falta crear otra base. La app usa una clave publishable en el cliente y las políticas RLS para datos autenticados; nunca publicar la `service_role`. En Supabase → Authentication → URL Configuration se agregó `https://rosameza63.github.io/PrismaMotor/**` a Redirect URLs y Site URL se cambió a `https://rosameza63.github.io/PrismaMotor/`; se conservó `http://localhost:4173/**` para trabajo local. Supabase confirmó ambos guardados.
 - La recepción acumula capturas de cámara en el formulario (máximo ocho); el cambio se publicó en GitHub y Pages en el commit `0ce40a2`. La aplicación solo permite iniciar sesión; el propietario activo invita técnicos desde la app.
-- La interfaz de búsqueda y filtros de inventario quedó añadida a saldo actual y movimientos, con diseño adaptable y versión PWA actualizada. Se publicará en GitHub Pages al terminar esta fase; después comprobar ambos filtros con la cuenta propietaria.
+- La interfaz de búsqueda y filtros de inventario quedó añadida a saldo actual y movimientos, con diseño adaptable y versión PWA actualizada; cambio subido a `main` en `d89b12b`. Comprobar ambos filtros en GitHub Pages con la cuenta propietaria.
