@@ -907,7 +907,7 @@ body.client-quote-mode{background:radial-gradient(ellipse at 0 0,#edf4ee 0,trans
 .inventory-create-form .inventory-entry-table-wide, .inventory-movement-form .inventory-entry-table-wide, .inventory-product-edit-form .inventory-entry-table-wide { min-width: 980px; }
 
 /* Afinar proporciones visuales de inventario sin abandonar tablas horizontales. */
-.inventory-stock-table th { padding: 7px 8px; font-size: 8px; }
+.inventory-stock-table th { padding: 6px 7px; font-size: 7px; font-weight: 700; letter-spacing: .02em; }
 .inventory-stock-table td { padding: 7px 8px; font-size: 9px; }
 .inventory-stock-table td strong { font-size: 9px; }
 .inventory-stock-table td small { font-size: 8px; }
