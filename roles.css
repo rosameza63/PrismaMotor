@@ -1029,7 +1029,7 @@ body.client-quote-mode{background:radial-gradient(ellipse at 0 0,#edf4ee 0,trans
 }
 .inventory-filter-bar[data-inventory-filter="movements"] { grid-template-columns: minmax(220px, 1.8fr) minmax(170px, 1fr) auto; }
 .inventory-filter-bar label { display: grid; gap: 4px; align-content: start; min-width: 0; }
-.inventory-filter-title { color: #748297; font-size: 8px; font-weight: 700; line-height: 1.1; }
+.inventory-filter-title { color: #748297; font-size: 9px; font-weight: 700; line-height: 1.1; }
 .inventory-filter-bar input,
 .inventory-filter-bar select {
   box-sizing: border-box;
@@ -1042,9 +1042,9 @@ body.client-quote-mode{background:radial-gradient(ellipse at 0 0,#edf4ee 0,trans
   color: #344862;
   padding: 6px 9px;
   font: inherit;
-  font-size: 7px !important;
+  font-size: 9px !important;
 }
-.inventory-filter-bar input::placeholder { font-size: 7px !important; }
+.inventory-filter-bar input::placeholder { font-size: 9px !important; }
 .inventory-filter-bar output { color: #8390a3; font-size: 8px; white-space: nowrap; }
 .inventory-stock-table tr[hidden],
 .inventory-movement-table tr[hidden] { display: none !important; }
